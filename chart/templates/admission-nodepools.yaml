@@ -1,0 +1,42 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: karpenter-kapsule-nodepools
+  labels:
+    {{- include "karpenter.labels" . | nindent 4 }}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["karpenter.sh"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["nodepools"]
+  matchConditions:
+    - name: spec-is-new
+      expression: oldObject == null || object.spec != oldObject.spec
+  variables:
+    - name: template
+      expression: object.spec.template
+    - name: requirements
+      expression: variables.template.spec.?requirements.orValue([])
+    - name: taints
+      expression: variables.template.spec.?taints.orValue([]) + variables.template.spec.?startupTaints.orValue([])
+  validations:
+    - expression: variables.template.spec.nodeClassRef.group == 'autoscaling.pepecloud.io' && variables.template.spec.nodeClassRef.kind == 'KapsuleNodeClass'
+      message: nodeClassRef must name a KapsuleNodeClass of autoscaling.pepecloud.io
+    - expression: >-
+        variables.template.?metadata.?labels.orValue({}).all(key, !key.startsWith('k8s.scaleway.com/'))
+        && variables.requirements.all(r, !r.key.startsWith('k8s.scaleway.com/'))
+        && variables.taints.all(t, !t.key.startsWith('k8s.scaleway.com/'))
+      message: labels, requirements and taints must not use k8s.scaleway.com/
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: karpenter-kapsule-nodepools
+  labels:
+    {{- include "karpenter.labels" . | nindent 4 }}
+spec:
+  policyName: karpenter-kapsule-nodepools
+  validationActions: ["Deny"]

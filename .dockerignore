@@ -1,0 +1,10 @@
+**
+
+!**/*.go
+**/*_test.go
+
+!go.mod
+!go.sum
+
+!LICENSE
+!THIRD_PARTY_LICENSES.txt

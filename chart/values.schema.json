@@ -1,0 +1,111 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["replicas", "image", "credentialsSecret", "settings", "resources", "metrics"],
+  "properties": {
+    "global": { "type": "object" },
+    "replicas": { "type": "integer", "minimum": 1, "maximum": 3 },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string", "pattern": "^([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?$" },
+        "digest": { "type": "string", "pattern": "^(sha256:[0-9a-f]{64})?$" },
+        "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
+      }
+    },
+    "imagePullSecrets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": { "name": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "credentialsSecret": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$" },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clusterName", "clusterID", "region", "projectID", "logLevel"],
+      "properties": {
+        "clusterName": { "type": "string", "pattern": "^[A-Za-z0-9]([A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?$" },
+        "clusterID": { "$ref": "#/definitions/uuid" },
+        "region": { "type": "string", "pattern": "^[a-z]{2}-[a-z]{3}$" },
+        "projectID": { "$ref": "#/definitions/uuid" },
+        "logLevel": { "enum": ["debug", "info", "error"] },
+        "featureGates": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["nodeRepair"],
+          "properties": { "nodeRepair": { "type": "boolean" } }
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requests", "limits"],
+      "properties": {
+        "requests": { "type": "object", "required": ["cpu", "memory"] },
+        "limits": { "type": "object", "required": ["memory"] }
+      }
+    },
+    "serviceAccount": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "annotations": { "$ref": "#/definitions/strings" } }
+    },
+    "additionalLabels": { "$ref": "#/definitions/labels" },
+    "podLabels": { "$ref": "#/definitions/labels" },
+    "podAnnotations": { "$ref": "#/definitions/strings" },
+    "priorityClassName": { "type": "string" },
+    "nodeSelector": { "$ref": "#/definitions/strings" },
+    "tolerations": { "type": "array", "items": { "type": "object" } },
+    "topologySpreadConstraints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["maxSkew", "topologyKey", "whenUnsatisfiable"],
+        "properties": {
+          "maxSkew": { "type": "integer", "minimum": 1 },
+          "topologyKey": { "type": "string", "minLength": 1 },
+          "whenUnsatisfiable": { "enum": ["DoNotSchedule", "ScheduleAnyway"] }
+        }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allowedNamespace": { "type": "string", "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)?$" },
+        "serviceMonitor": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "additionalLabels": { "$ref": "#/definitions/labels" }
+          }
+        }
+      },
+      "if": {
+        "required": ["serviceMonitor"],
+        "properties": { "serviceMonitor": { "required": ["enabled"], "properties": { "enabled": { "const": true } } } }
+      },
+      "then": { "required": ["allowedNamespace"], "properties": { "allowedNamespace": { "minLength": 1 } } }
+    }
+  },
+  "definitions": {
+    "uuid": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+    "strings": { "type": "object", "additionalProperties": { "type": "string" } },
+    "labels": {
+      "type": "object",
+      "propertyNames": { "not": { "enum": ["app.kubernetes.io/name", "app.kubernetes.io/instance", "app.kubernetes.io/version", "app.kubernetes.io/managed-by", "helm.sh/chart"] } },
+      "additionalProperties": { "type": "string" }
+    }
+  }
+}

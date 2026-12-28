@@ -1,0 +1,55 @@
+replicas: 2
+
+image:
+  repository: docker.io/pepecloud/karpenter-kapsule
+  # Version of the chart when empty
+  tag: ""
+  # Used instead of the tag
+  digest: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Secret with SCW_ACCESS_KEY and SCW_SECRET_KEY
+credentialsSecret: ""
+
+settings:
+  clusterName: ""
+  clusterID: ""
+  region: ""
+  projectID: ""
+  logLevel: info
+  featureGates:
+    nodeRepair: false
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    memory: 1Gi
+
+serviceAccount:
+  annotations: {}
+
+additionalLabels: {}
+podLabels: {}
+podAnnotations: {}
+
+priorityClassName: system-cluster-critical
+nodeSelector:
+  kubernetes.io/os: linux
+tolerations:
+  - key: CriticalAddonsOnly
+    operator: Exists
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: topology.kubernetes.io/zone
+    whenUnsatisfiable: ScheduleAnyway
+
+metrics:
+  # Namespace that may read the metrics
+  allowedNamespace: ""
+  # Needs the Prometheus operator and allowedNamespace
+  serviceMonitor:
+    enabled: false
+    additionalLabels: {}

@@ -1,0 +1,32 @@
+apiVersion: autoscaling.pepecloud.io/v1alpha1
+kind: KapsuleNodeClass
+metadata:
+  name: public
+spec:
+  zones:
+    - name: YOUR_ZONE
+      securityGroupID: YOUR_SECURITY_GROUP_ID
+  publicIP: true
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: public
+spec:
+  limits:
+    cpu: "6"
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 10m
+    budgets:
+      - nodes: "1"
+  template:
+    spec:
+      nodeClassRef:
+        group: autoscaling.pepecloud.io
+        kind: KapsuleNodeClass
+        name: public
+      requirements:
+        - key: node.kubernetes.io/instance-type
+          operator: In
+          values: ["DEV1-M"]

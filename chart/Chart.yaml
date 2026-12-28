@@ -1,0 +1,12 @@
+apiVersion: v2
+name: karpenter-kapsule
+description: Karpenter for Scaleway Kapsule, built on Karpenter core 1.15.3. Pre-production only.
+type: application
+version: 0.1.0
+appVersion: 0.1.0
+kubeVersion: ">=1.31.0-0"
+home: https://github.com/TomasMocarsky/karpenter-kapsule
+keywords:
+  - karpenter
+  - scaleway
+  - kapsule

@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: karpenter-test
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: karpenter-test
+spec:
+  limits:
+    cpu: "9"
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 1m
+    budgets:
+      - nodes: "1"
+  template:
+    spec:
+      expireAfter: 6h
+      nodeClassRef:
+        group: autoscaling.pepecloud.io
+        kind: KapsuleNodeClass
+        name: default
+      requirements:
+        - key: node.kubernetes.io/instance-type
+          operator: In
+          values: ["DEV1-M"]
+      taints:
+        - key: karpenter-test
+          effect: NoSchedule

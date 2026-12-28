@@ -1,0 +1,27 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: karpenter-kapsule-nodeclaims
+  labels:
+    {{- include "karpenter.labels" . | nindent 4 }}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["karpenter.sh"]
+        apiVersions: ["*"]
+        operations: ["CREATE"]
+        resources: ["nodeclaims"]
+  validations:
+    - expression: request.userInfo.username == 'system:serviceaccount:{{ .Release.Namespace }}:karpenter'
+      message: only the Karpenter controller creates NodeClaims
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: karpenter-kapsule-nodeclaims
+  labels:
+    {{- include "karpenter.labels" . | nindent 4 }}
+spec:
+  policyName: karpenter-kapsule-nodeclaims
+  validationActions: ["Deny"]

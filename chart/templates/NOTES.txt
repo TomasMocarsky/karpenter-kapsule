@@ -1,0 +1,4 @@
+Karpenter for the Kapsule cluster {{ .Values.settings.clusterName }}. Look at it with:
+
+  kubectl logs -n {{ .Release.Namespace }} deployment/karpenter
+  kubectl get kapsulenodeclasses,nodepools,nodeclaims
